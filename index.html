@@ -28,6 +28,7 @@ h2{font-size:24px;margin:28px 0 12px;font-weight:900}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:12px}
 .it{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;display:flex;gap:12px;align-items:center}
 .em{flex:none;width:64px;height:64px;border-radius:16px;display:grid;place-items:center;font-size:34px;background:linear-gradient(135deg,var(--acc),var(--acc2))}
+.em.ft{width:84px;height:84px;background:none;overflow:hidden}.em img{width:100%;height:100%;object-fit:cover;border-radius:16px}
 .it .tx{flex:1;min-width:0}.it b{display:block;font-size:16px}.it p{margin:2px 0 6px;color:var(--mut);font-size:13px}
 .pr{font-weight:900;color:var(--acc2)}.pr s{color:var(--mut);font-weight:400;margin-right:6px;font-size:13px}
 .tag{display:inline-block;font-size:11px;font-weight:800;background:var(--acc);padding:2px 8px;border-radius:99px;margin-bottom:4px}
@@ -100,7 +101,7 @@ const ab=aberto();$("st").textContent=ab?"● Aberto agora":"● Fechado agora";
 $("hrs").innerHTML=[1,2,3,4,5,6,0].map(i=>`<div class="hr ${i===new Date().getDay()?"hj":""}"><span>${W[i]}</span><span>${H[i]?H[i][0]+" – "+H[i][1]:"Fechado"}</span></div>`).join("");
 let cats=[];function tabs(){cats=[...new Set(M.map(x=>x.c))];$("tabs").innerHTML=cats.map((c,i)=>`<a href="#c${i}" class="${i?"":"on"}">${c}</a>`).join("")}tabs();
 const nz=t=>t.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();let Q="";
-function render(){$("cardapio").innerHTML=cats.map((c,i)=>{const ok=M.some(x=>x.c===c&&(!Q||nz(x.n+" "+x.d).includes(Q)));return !ok?"":`<h2 id="c${i}">${c}</h2><div class="grid">`+M.map((x,j)=>x.c!==c||(Q&&!nz(x.n+" "+x.d).includes(Q))?"":`<div class="it"><div class="em">${x.e}</div><div class="tx">${x.tag?`<span class="tag">${x.tag}</span>`:""}<b>${x.n}</b><p>${x.d}</p><span class="pr">${x.de?`<s>${brl(x.de)}</s>`:""}${brl(x.p)}</span></div><div class="q">${cart[j]?`<button class="m" data-m="${j}">−</button><span>${cart[j]}</span>`:""}<button data-a="${j}">+</button></div></div>`).join("")+`</div>`}).join("")||`<p style="padding:20px 0;color:var(--mut)">Nenhum sabor encontrado.</p>`;bar()}
+function render(){$("cardapio").innerHTML=cats.map((c,i)=>{const ok=M.some(x=>x.c===c&&(!Q||nz(x.n+" "+x.d).includes(Q)));return !ok?"":`<h2 id="c${i}">${c}</h2><div class="grid">`+M.map((x,j)=>x.c!==c||(Q&&!nz(x.n+" "+x.d).includes(Q))?"":`<div class="it"><div class="em${x.f?" ft":""}">${x.f?`<img src="${x.f}" alt="${x.n}" loading="lazy">`:x.e}</div><div class="tx">${x.tag?`<span class="tag">${x.tag}</span>`:""}<b>${x.n}</b><p>${x.d}</p><span class="pr">${x.de?`<s>${brl(x.de)}</s>`:""}${brl(x.p)}</span></div><div class="q">${cart[j]?`<button class="m" data-m="${j}">−</button><span>${cart[j]}</span>`:""}<button data-a="${j}">+</button></div></div>`).join("")+`</div>`}).join("")||`<p style="padding:20px 0;color:var(--mut)">Nenhum sabor encontrado.</p>`;bar()}
 $("busca").addEventListener("input",e=>{Q=nz(e.target.value.trim());render()});
 function tot(){let q=0,s=0;for(const j in cart){q+=cart[j];s+=cart[j]*M[j].p}return{q,s}}
 function bar(){const t=tot();$("bar").style.display=t.q?"block":"none";$("bq").textContent=t.q+(t.q>1?" itens":" item");$("bt").textContent=brl(t.s)}
