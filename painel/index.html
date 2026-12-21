@@ -97,7 +97,7 @@ function desenha(){
   :'<p class="mut" style="margin-top:12px">Nenhum cupom criado.</p>';
 }
 function resumo(){const ag=new Date(),Y=ag.getFullYear(),hj=new Date(Y,ag.getMonth(),ag.getDate());
- const P=D.pedidos.map(p=>{const m=String(p.data).match(/(\d+)\/(\d+)/);if(!m)return null;let d=new Date(Y,+m[2]-1,+m[1]);if(d>ag)d=new Date(Y-1,+m[2]-1,+m[1]);return Object.assign({d},p)}).filter(Boolean);
+ const P=D.pedidos.filter(p=>p.status!=="Cancelado").map(p=>{const m=String(p.data).match(/(\d+)\/(\d+)/);if(!m)return null;let d=new Date(Y,+m[2]-1,+m[1]);if(d>ag)d=new Date(Y-1,+m[2]-1,+m[1]);return Object.assign({d},p)}).filter(Boolean);
  const soma=a=>a.reduce((s,p)=>s+Number(p.total||0),0),dias=n=>P.filter(p=>(hj-p.d)/864e5<n);
  const H=P.filter(p=>+p.d===+hj),S=dias(7),M=dias(30),cnt={};
  M.forEach(p=>String(p.itens||"").split("\n").forEach(l=>{const m=l.match(/^(\d+)x (.+)$/);if(m)cnt[m[2]]=(cnt[m[2]]||0)+ +m[1]}));
@@ -105,7 +105,8 @@ function resumo(){const ag=new Date(),Y=ag.getFullYear(),hj=new Date(Y,ag.getMon
  const box=(t,a)=>`<div class="card" style="text-align:center"><div class="mut">${t}</div><div style="font-size:24px;font-weight:900;margin:4px 0">${brl(soma(a))}</div><div class="mut">${a.length} pedido${a.length==1?"":"s"}</div></div>`;
  return `<div class="g2" style="grid-template-columns:1fr 1fr">${box("Hoje",H)}${box("Últimos 7 dias",S)}</div>${box("Últimos 30 dias",M)}
  <h2>Sabores que mais saem (30 dias)</h2>${top.length?top.map(([n,q])=>`<div class="card"><div class="row"><b>${esc(n)}</b><span class="pr">${q} fatia${q==1?"":"s"}</span></div><div style="height:8px;background:#120e0a;border-radius:99px;margin-top:8px"><div style="height:8px;width:${Math.round(q/mx*100)}%;background:var(--acc);border-radius:99px"></div></div></div>`).join(""):'<p class="mut">Ainda não tem pedidos pelo site. Assim que chegarem, o resumo aparece aqui.</p>'}
- <p class="mut" style="margin-top:14px">Conta os pedidos feitos pelo site e enviados para o WhatsApp.</p>`}
+ <h2>Últimos pedidos</h2>${D.pedidos.length?D.pedidos.slice(0,15).map(p=>{const cx=p.status==="Cancelado";return `<div class="card ${cx?"off":""}"><div class="row"><b>${esc(p.cliente)}</b><span class="pr">${brl(p.total)}</span></div><div class="mut">${esc(p.data)} · ${esc(String(p.itens||"").split("\n").join(", "))}</div><div class="row" style="margin-top:8px"><span class="mut">${cx?"Não veio buscar · fora das contas":""}</span><button class="b g" data-cx="${p.row}" data-v="${cx?"Aguardando WhatsApp":"Cancelado"}" style="flex:none;padding:7px 12px;font-size:13px">${cx?"Desfazer":"Não veio buscar"}</button></div></div>`}).join(""):'<p class="mut">Nenhum pedido ainda.</p>'}
+ <p class="mut" style="margin-top:14px">Conta os pedidos feitos pelo site e enviados para o WhatsApp. Se um cliente não buscar, toque em "Não veio buscar" e ele sai das contas.</p>`}
 function lista(){const q=nz($("busca").value),g={};
  D.cardapio.filter(x=>!q||nz(x.n+" "+x.d+" "+x.c).includes(q)).forEach(x=>(g[x.c]=g[x.c]||[]).push(x));
  $("cadl").innerHTML=Object.keys(g).map(c=>`<h2>${esc(c)}</h2>`+g[c].map(x=>{const pr=x.promo&&x.promo<x.p&&(!x.ate||x.ate>=new Date().toISOString().slice(0,10));
@@ -116,7 +117,8 @@ $("busca").oninput=lista;
 document.addEventListener("change",e=>{const t=e.target;
  if(t.dataset.ps)acao({a:"status",row:+t.dataset.ps,status:t.value},"Status atualizado");
  if(t.dataset.at){const x=D.cardapio.find(i=>i.row==t.dataset.at);acao({a:"salvarItem",item:Object.assign({},x,{ativo:t.checked})},t.checked?"Produto disponível":"Produto ocultado")}});
-document.addEventListener("click",e=>{const a=e.target.closest("[data-ed]");if(a)abreItem(D.cardapio.find(i=>i.row==a.dataset.ed));
+document.addEventListener("click",e=>{const x=e.target.closest("[data-cx]");if(x){const v=x.dataset.v;if(v!=="Cancelado"||confirm("Tirar este pedido das contas? Use quando o cliente não veio buscar."))acao({a:"status",row:+x.dataset.cx,status:v},v==="Cancelado"?"Pedido tirado das contas":"Pedido voltou para as contas");return}
+ const a=e.target.closest("[data-ed]");if(a)abreItem(D.cardapio.find(i=>i.row==a.dataset.ed));
  const c=e.target.closest("[data-cu]");if(c)abreCupom(D.cupons.find(i=>i.row==c.dataset.cu))});
 function abreItem(x){ed=x||null;$("ft").textContent=x?"Editar produto":"Novo produto";$("fc").value=x?x.c:"";$("fn").value=x?x.n:"";$("fd").value=x?x.d:"";
  $("fp").value=x?String(x.p).replace(".",","):"";$("fe").value=x?x.e:"🍰";$("fpr").value=x&&x.promo?String(x.promo).replace(".",","):"";$("fa").value=x?x.ate:"";
