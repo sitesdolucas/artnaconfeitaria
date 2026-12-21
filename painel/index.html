@@ -4,7 +4,7 @@
 <style>
 :root{--bg:#1c1211;--card:#2b1c1a;--ink:#fff6f2;--mut:#d8bdb5;--acc:#e0527a;--ok:#22a55a;--bad:#d83b3b;--line:rgba(255,255,255,.12)}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
-.w{max-width:760px;margin:0 auto;padding:0 14px}header{padding:16px 0 8px}h1{font-size:20px;margin:0}
+.w{max-width:760px;margin:0 auto;padding:0 14px}header{padding:16px 0 8px}h1{font-size:18px;margin:0}@media(max-width:420px){h1{font-size:16px}.g2{grid-template-columns:1fr}.tabs button{padding:10px 4px;font-size:13px}}input,select,textarea{font-size:16px!important}
 .tabs{display:flex;gap:6px;margin:10px 0 14px;position:sticky;top:0;background:var(--bg);padding:8px 0;z-index:3}
 .tabs button{flex:1;padding:10px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-weight:700;font-size:14px}
 .tabs button.on{background:var(--acc);border-color:var(--acc)}
@@ -26,10 +26,10 @@ label{font-size:13px;color:var(--mut)}h2{font-size:16px;margin:18px 0 8px}
 pre{white-space:pre-wrap;margin:6px 0;font:inherit}
 </style></head><body>
 <div class="w">
-<header class="row"><h1>Painel — Art na Confeitaria</h1><button class="b g" id="sair" style="display:none">Sair</button></header>
+<header class="row"><h1>Painel — Art na Confeitaria</h1><div style="display:flex;gap:8px;flex:none"><a href="../" class="b g" style="text-decoration:none;padding:9px 12px;border-radius:10px;border:1px solid var(--line);color:var(--ink);font-weight:700;font-size:14px">← Ver site</a><button class="b g" id="sair" style="display:none">Sair</button></div></header>
 
 <div id="login" class="card" style="display:none;margin-top:30px">
- <h2 style="margin-top:0">Entrar</h2><label>Senha do painel</label><div style="position:relative"><input id="senha" type="password" autocomplete="current-password" style="padding-right:48px"><button type="button" id="olho" aria-label="Mostrar senha" style="position:absolute;right:6px;top:8px;background:none;border:0;font-size:20px;cursor:pointer">👁️</button></div>
+ <h2 style="margin-top:0">Entrar</h2><label>Senha do painel</label><div style="position:relative"><input id="senha" type="password" autocomplete="current-password" style="padding-right:48px"><button type="button" id="olho" aria-label="Mostrar senha" style="position:absolute;right:4px;top:4px;height:44px;width:44px;display:grid;place-items:center;background:none;border:0;color:var(--mut);cursor:pointer"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
  <button class="b" id="entrar" style="width:100%">Entrar</button><p class="mut" id="lerr"></p>
 </div>
 
@@ -79,7 +79,8 @@ async function api(o){const r=await fetch(API,{method:"POST",body:JSON.stringify
 function tela(){$("login").style.display=TK?"none":"block";$("app").style.display=TK?"block":"none";$("sair").style.display=TK?"block":"none";if(TK)carregar()}
 $("entrar").onclick=async()=>{$("lerr").textContent="Entrando...";try{const r=await (await fetch(API,{method:"POST",body:JSON.stringify({a:"login",senha:$("senha").value})})).json();
  if(!r.ok){$("lerr").textContent=r.erro;return}TK=r.token;localStorage.setItem("art_tk",TK);$("senha").value="";$("lerr").textContent="";tela()}catch(e){$("lerr").textContent="Sem conexão. Tente de novo."}};
-$("olho").onclick=()=>{const s=$("senha");s.type=s.type==="password"?"text":"password";$("olho").textContent=s.type==="password"?"👁️":"🙈"};
+const OA='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>',OF='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 19c-6.5 0-10-7-10-7a18.5 18.5 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c6.5 0 10 7 10 7a18.5 18.5 0 0 1-2.16 3.19"/><path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"/><line x1="2" y1="2" x2="22" y2="22"/></svg>';
+$("olho").onclick=()=>{const s=$("senha");s.type=s.type==="password"?"text":"password";$("olho").innerHTML=s.type==="password"?OA:OF;$("olho").setAttribute("aria-label",s.type==="password"?"Mostrar senha":"Esconder senha")};
 $("senha").onkeydown=e=>{if(e.key==="Enter")$("entrar").click()};
 $("sair").onclick=()=>{TK="";localStorage.removeItem("art_tk");tela()};
 async function carregar(){try{D=await api({a:"painel"});desenha()}catch(e){if(e!=="login")msg("Erro: "+e)}}
