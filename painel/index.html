@@ -29,7 +29,7 @@ pre{white-space:pre-wrap;margin:6px 0;font:inherit}
 <header class="row"><h1>Painel — Art na Confeitaria</h1><button class="b g" id="sair" style="display:none">Sair</button></header>
 
 <div id="login" class="card" style="display:none;margin-top:30px">
- <h2 style="margin-top:0">Entrar</h2><label>Senha do painel</label><input id="senha" type="password" autocomplete="current-password">
+ <h2 style="margin-top:0">Entrar</h2><label>Senha do painel</label><div style="position:relative"><input id="senha" type="password" autocomplete="current-password" style="padding-right:48px"><button type="button" id="olho" aria-label="Mostrar senha" style="position:absolute;right:6px;top:8px;background:none;border:0;font-size:20px;cursor:pointer">👁️</button></div>
  <button class="b" id="entrar" style="width:100%">Entrar</button><p class="mut" id="lerr"></p>
 </div>
 
@@ -47,6 +47,7 @@ pre{white-space:pre-wrap;margin:6px 0;font:inherit}
 <div class="ov" id="ovi"><div class="sh">
  <h2 style="margin-top:0" id="ft">Produto</h2>
  <label>Categoria</label><input id="fc" list="cats" placeholder="Ex.: Fatias de bolo"><datalist id="cats"></datalist>
+ <label>Foto do bolo</label><div class="row" style="justify-content:flex-start;margin:4px 0 10px"><img id="fimg" style="width:72px;height:72px;object-fit:cover;border-radius:12px;background:#120e0a;display:none"><div style="display:flex;flex-direction:column;gap:6px"><label class="b g" style="padding:9px 14px;border-radius:10px;border:1px solid var(--line);color:var(--ink);cursor:pointer;font-size:14px;font-weight:700">Escolher foto<input type="file" id="ffile" accept="image/*" style="display:none"></label><button class="b g" type="button" id="frem" style="display:none">Remover foto</button></div></div>
  <label>Nome</label><input id="fn">
  <label>Descrição</label><textarea id="fd" rows="2"></textarea>
  <div class="g2"><div><label>Preço (R$)</label><input id="fp" inputmode="decimal"></div><div><label>Emoji</label><input id="fe" maxlength="4"></div></div>
@@ -71,13 +72,14 @@ const API="https://script.google.com/macros/s/AKfycbyofqnqSahky3NdzU5xgVwFfl7Zs1
 const $=i=>document.getElementById(i),brl=n=>"R$ "+Number(n).toFixed(2).replace(".",","),num=v=>parseFloat(String(v).replace(",","."))||0;
 const esc=t=>String(t==null?"":t).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const nz=t=>String(t||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
-let TK=localStorage.getItem("art_tk")||"",D=null,ed=null,edc=null;
+let TK=localStorage.getItem("art_tk")||"",D=null,ed=null,edc=null,FOTO=null,FURL="";
 function msg(t){$("msg").textContent=t;$("msg").style.display="block";clearTimeout(msg.t);msg.t=setTimeout(()=>$("msg").style.display="none",2500)}
 async function api(o){const r=await fetch(API,{method:"POST",body:JSON.stringify(Object.assign({token:TK},o))});const j=await r.json();
  if(!j.ok&&j.erro==="login"){TK="";localStorage.removeItem("art_tk");tela();throw "login"}if(!j.ok)throw j.erro||"erro";return j}
 function tela(){$("login").style.display=TK?"none":"block";$("app").style.display=TK?"block":"none";$("sair").style.display=TK?"block":"none";if(TK)carregar()}
 $("entrar").onclick=async()=>{$("lerr").textContent="Entrando...";try{const r=await (await fetch(API,{method:"POST",body:JSON.stringify({a:"login",senha:$("senha").value})})).json();
  if(!r.ok){$("lerr").textContent=r.erro;return}TK=r.token;localStorage.setItem("art_tk",TK);$("senha").value="";$("lerr").textContent="";tela()}catch(e){$("lerr").textContent="Sem conexão. Tente de novo."}};
+$("olho").onclick=()=>{const s=$("senha");s.type=s.type==="password"?"text":"password";$("olho").textContent=s.type==="password"?"👁️":"🙈"};
 $("senha").onkeydown=e=>{if(e.key==="Enter")$("entrar").click()};
 $("sair").onclick=()=>{TK="";localStorage.removeItem("art_tk");tela()};
 async function carregar(){try{D=await api({a:"painel"});desenha()}catch(e){if(e!=="login")msg("Erro: "+e)}}
@@ -100,7 +102,7 @@ function desenha(){
 function lista(){const q=nz($("busca").value),g={};
  D.cardapio.filter(x=>!q||nz(x.n+" "+x.d+" "+x.c).includes(q)).forEach(x=>(g[x.c]=g[x.c]||[]).push(x));
  $("cadl").innerHTML=Object.keys(g).map(c=>`<h2>${esc(c)}</h2>`+g[c].map(x=>{const pr=x.promo&&x.promo<x.p&&(!x.ate||x.ate>=new Date().toISOString().slice(0,10));
-  return `<div class="card row ${x.ativo?"":"off"}"><div data-ed="${x.row}" style="flex:1;cursor:pointer"><b>${esc(x.e)} ${esc(x.n)}</b>${x.tag?` <span class="st">${esc(x.tag)}</span>`:""}<div class="mut">${esc(x.d)}</div>
+  return `<div class="card row ${x.ativo?"":"off"}">${x.f?`<img src="${esc(x.f)}" style="width:52px;height:52px;object-fit:cover;border-radius:10px;flex:none">`:""}<div data-ed="${x.row}" style="flex:1;cursor:pointer"><b>${x.f?"":esc(x.e)+" "}${esc(x.n)}</b>${x.tag?` <span class="st">${esc(x.tag)}</span>`:""}<div class="mut">${esc(x.d)}</div>
   <div class="pr">${pr?`<span class="de">${brl(x.p)}</span>${brl(x.promo)}`:brl(x.p)}${x.ativo?"":' <span class="mut">· esgotado / oculto</span>'}</div></div>
   <label class="sw" title="Disponível"><input type="checkbox" data-at="${x.row}" ${x.ativo?"checked":""}><span></span></label></div>`}).join("")).join("")||'<p class="mut">Nada encontrado.</p>'}
 $("busca").oninput=lista;
@@ -111,12 +113,15 @@ document.addEventListener("click",e=>{const a=e.target.closest("[data-ed]");if(a
  const c=e.target.closest("[data-cu]");if(c)abreCupom(D.cupons.find(i=>i.row==c.dataset.cu))});
 function abreItem(x){ed=x||null;$("ft").textContent=x?"Editar produto":"Novo produto";$("fc").value=x?x.c:"";$("fn").value=x?x.n:"";$("fd").value=x?x.d:"";
  $("fp").value=x?String(x.p).replace(".",","):"";$("fe").value=x?x.e:"🍰";$("fpr").value=x&&x.promo?String(x.promo).replace(".",","):"";$("fa").value=x?x.ate:"";
- $("ftag").value=x?x.tag:"";$("fat").checked=x?x.ativo:true;$("fdel").style.visibility=x?"visible":"hidden";$("ovi").style.display="flex"}
+ $("ftag").value=x?x.tag:"";FOTO=null;FURL=x?x.f:"";mostraFoto(FURL);$("ffile").value="";$("fat").checked=x?x.ativo:true;$("fdel").style.visibility=x?"visible":"hidden";$("ovi").style.display="flex"}
 $("novo").onclick=()=>abreItem(null);$("fx").onclick=()=>$("ovi").style.display="none";
 $("fs").onclick=()=>{if(!$("fn").value.trim()||!(num($("fp").value)>0)){msg("Preencha nome e preço.");return}
  if($("fpr").value&&num($("fpr").value)>=num($("fp").value)){msg("O preço promocional precisa ser menor que o preço normal.");return}
  $("ovi").style.display="none";acao({a:"salvarItem",item:{row:ed?ed.row:0,c:$("fc").value,n:$("fn").value,d:$("fd").value,p:num($("fp").value),e:$("fe").value,
- promo:num($("fpr").value),ate:$("fa").value,tag:$("ftag").value,ativo:$("fat").checked}},"Produto salvo")};
+ promo:num($("fpr").value),ate:$("fa").value,tag:$("ftag").value,ativo:$("fat").checked,f:FURL,fotoB64:FOTO}},FOTO?"Enviando foto...":"Produto salvo")};
+function mostraFoto(src){$("fimg").src=src||"";$("fimg").style.display=src?"block":"none";$("frem").style.display=src?"block":"none"}
+$("frem").onclick=()=>{FOTO=null;FURL="";mostraFoto("")};
+$("ffile").onchange=e=>{const f=e.target.files[0];if(!f)return;const im=new Image();im.onload=()=>{const m=900,k=Math.min(1,m/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext("2d").drawImage(im,0,0,c.width,c.height);FOTO=c.toDataURL("image/jpeg",0.82);mostraFoto(FOTO);URL.revokeObjectURL(im.src)};im.src=URL.createObjectURL(f)};
 $("fdel").onclick=()=>{if(ed&&confirm("Excluir "+ed.n+"? Para só esconder, use o botão de disponível."))
  {$("ovi").style.display="none";acao({a:"removerItem",row:ed.row},"Produto excluído")}};
 function abreCupom(c){edc=c||null;$("cc").value=c?c.codigo:"";$("ct").value=c?c.tipo:"%";$("cv").value=c?String(c.valor).replace(".",","):"";
