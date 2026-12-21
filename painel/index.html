@@ -34,7 +34,7 @@ pre{white-space:pre-wrap;margin:6px 0;font:inherit}
 </div>
 
 <div id="app" style="display:none">
- <div class="tabs"><button data-t="ped" class="on">Pedidos</button><button data-t="cad">Cardápio</button><button data-t="cup">Cupons</button></div>
+ <div class="tabs"><button data-t="ped" class="on">Resumo</button><button data-t="cad">Cardápio</button><button data-t="cup">Cupons</button></div>
  <section id="ped"></section>
  <section id="cad" style="display:none">
   <div class="row"><input id="busca" placeholder="Buscar produto" style="margin:0"><button class="b" id="novo" style="flex:none">+ Novo</button></div>
@@ -89,17 +89,23 @@ document.querySelector(".tabs").onclick=e=>{const b=e.target.closest("button");i
  for(const s of ["ped","cad","cup"])$(s).style.display=s===b.dataset.t?"block":"none"};
 const STS=["Aguardando WhatsApp","Confirmado","Pronto","Retirado","Cancelado"];
 function desenha(){
- $("ped").innerHTML=D.pedidos.length?D.pedidos.map(p=>`<div class="card"><div class="row"><b>${esc(p.cliente)}</b><span class="st ${esc(p.status)}">${esc(p.status)}</span></div>
-  <div class="mut">Nº ${esc(p.id)} · ${esc(p.data)} · ${esc(p.pagamento)}</div><pre>${esc(p.itens)}</pre>${p.obs?`<div class="mut">Obs.: ${esc(p.obs)}</div>`:""}
-  <div class="row" style="margin-top:6px"><span class="pr">${brl(p.total)}${p.desconto?` <span class="mut">(cupom ${esc(p.cupom)} −${brl(p.desconto)})</span>`:""}</span>
-  <select data-ps="${p.row}" style="width:auto;margin:0">${STS.map(s=>`<option ${s===p.status?"selected":""}>${s}</option>`).join("")}</select></div></div>`).join("")
-  :'<p class="mut">Nenhum pedido ainda. Os pedidos feitos pelo site aparecem aqui.</p>';
+ $("ped").innerHTML=resumo();
  $("cats").innerHTML=[...new Set(D.cardapio.map(x=>x.c))].map(c=>`<option value="${esc(c)}">`).join("");
  lista();
  $("cupl").innerHTML=D.cupons.length?D.cupons.map(c=>`<div class="card ${c.ativo?"":"off"}" data-cu="${c.row}" style="cursor:pointer"><div class="row"><b>${esc(c.codigo)}</b><span class="pr">${c.tipo==="R$"?brl(c.valor):c.valor+"%"}</span></div>
   <div class="mut">${c.validade?"Até "+c.validade.split("-").reverse().join("/"):"Sem validade"}${c.minimo?" · mínimo "+brl(c.minimo):""} · usado ${c.usos}x${c.ativo?"":" · desativado"}</div></div>`).join("")
   :'<p class="mut" style="margin-top:12px">Nenhum cupom criado.</p>';
 }
+function resumo(){const ag=new Date(),Y=ag.getFullYear(),hj=new Date(Y,ag.getMonth(),ag.getDate());
+ const P=D.pedidos.map(p=>{const m=String(p.data).match(/(\d+)\/(\d+)/);if(!m)return null;let d=new Date(Y,+m[2]-1,+m[1]);if(d>ag)d=new Date(Y-1,+m[2]-1,+m[1]);return Object.assign({d},p)}).filter(Boolean);
+ const soma=a=>a.reduce((s,p)=>s+Number(p.total||0),0),dias=n=>P.filter(p=>(hj-p.d)/864e5<n);
+ const H=P.filter(p=>+p.d===+hj),S=dias(7),M=dias(30),cnt={};
+ M.forEach(p=>String(p.itens||"").split("\n").forEach(l=>{const m=l.match(/^(\d+)x (.+)$/);if(m)cnt[m[2]]=(cnt[m[2]]||0)+ +m[1]}));
+ const top=Object.entries(cnt).sort((a,b)=>b[1]-a[1]).slice(0,5),mx=top.length?top[0][1]:1;
+ const box=(t,a)=>`<div class="card" style="text-align:center"><div class="mut">${t}</div><div style="font-size:24px;font-weight:900;margin:4px 0">${brl(soma(a))}</div><div class="mut">${a.length} pedido${a.length==1?"":"s"}</div></div>`;
+ return `<div class="g2" style="grid-template-columns:1fr 1fr">${box("Hoje",H)}${box("Últimos 7 dias",S)}</div>${box("Últimos 30 dias",M)}
+ <h2>Sabores que mais saem (30 dias)</h2>${top.length?top.map(([n,q])=>`<div class="card"><div class="row"><b>${esc(n)}</b><span class="pr">${q} fatia${q==1?"":"s"}</span></div><div style="height:8px;background:#120e0a;border-radius:99px;margin-top:8px"><div style="height:8px;width:${Math.round(q/mx*100)}%;background:var(--acc);border-radius:99px"></div></div></div>`).join(""):'<p class="mut">Ainda não tem pedidos pelo site. Assim que chegarem, o resumo aparece aqui.</p>'}
+ <p class="mut" style="margin-top:14px">Conta os pedidos feitos pelo site e enviados para o WhatsApp.</p>`}
 function lista(){const q=nz($("busca").value),g={};
  D.cardapio.filter(x=>!q||nz(x.n+" "+x.d+" "+x.c).includes(q)).forEach(x=>(g[x.c]=g[x.c]||[]).push(x));
  $("cadl").innerHTML=Object.keys(g).map(c=>`<h2>${esc(c)}</h2>`+g[c].map(x=>{const pr=x.promo&&x.promo<x.p&&(!x.ate||x.ate>=new Date().toISOString().slice(0,10));
